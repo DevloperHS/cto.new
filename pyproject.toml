@@ -1,0 +1,10 @@
+[project]
+name = "interview-orchestrator"
+version = "0.1.0"
+description = "Interview flow state machine and prompt orchestration"
+authors = [{ name = "cto.new" }]
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
