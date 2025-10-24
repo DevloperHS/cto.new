@@ -1,107 +1,254 @@
-# Real-Time Voice Chat with Google Gemini Multimodal Live API
+# Voice Task Curator MVP
 
-A Next.js application enabling real-time voice conversations with Google's Gemini Multimodal Live API using WebRTC for low-latency audio streaming.
+A hands-free task management application where users speak tasks, the app transcribes them, and Google Gemini 2.0 Flash curates them into a smart, prioritized task list with export capabilities.
 
-## 🏗️ Architecture Overview
+## Features
 
-This application implements a real-time voice chat interface that:
+- 🎤 **Voice Recording**: Browser-native Web Speech API for real-time transcription
+- 🤖 **AI Curation**: Powered by Google Gemini 2.0 Flash to parse, prioritize, and categorize tasks
+- ✅ **Task Management**: Interactive task cards with inline editing, completion tracking, and deletion
+- 📊 **Smart Categorization**: Automatic priority (High/Medium/Low) and category (Work/Personal/Urgent) assignment
+- 📅 **Due Date Suggestions**: AI-powered due date and time recommendations
+- 💾 **Export Options**: JSON download with placeholders for Todoist and Google Calendar integration
+- 🔒 **Authentication**: NextAuth.js with email/password and Google OAuth
+- 🎯 **Free Tier**: 5 curations per day per user
 
-1. **Captures audio** from the user's microphone using the Web Audio API
-2. **Streams audio** to Google's Gemini Multimodal Live API via WebRTC
-3. **Receives responses** in real-time as audio and/or text
-4. **Plays back** AI-generated audio through the browser
+## Tech Stack
 
-### Technology Stack
+- **Frontend**: Next.js 15 (App Router)
+- **Styling**: Tailwind CSS 4
+- **AI**: Google Gemini 2.0 Flash via @google/generative-ai
+- **Voice**: Web Speech API (browser-native SpeechRecognition)
+- **Auth**: NextAuth.js v5 Beta
+- **Database**: In-memory storage (with Supabase support for production)
+- **Deployment**: Vercel-ready
 
-- **Next.js 14+** - React framework with App Router
-- **TypeScript** - Type-safe development
-- **WebRTC** - Real-time audio streaming
-- **Google Gemini Multimodal Live API** - Multimodal AI conversation
-- **Web Audio API** - Audio capture and playback
-
-### Data Flow
-
-```
-User Microphone
-      ↓
-Web Audio API (capture)
-      ↓
-WebRTC (peer connection)
-      ↓
-Google Gemini Multimodal Live API
-      ↓
-WebRTC (receive audio/data)
-      ↓
-Web Audio API (playback)
-      ↓
-User Speakers
-```
-
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
-- **Node.js** 18.x or higher
-- **npm** or **yarn** or **pnpm**
-- **Google Cloud Account** with Gemini API access
-- **Modern browser** with WebRTC support (Chrome, Firefox, Edge, Safari)
+- Node.js 18+ 
+- npm/yarn/pnpm
+- Google Gemini API key ([Get one here](https://ai.google.dev/))
 
 ### Installation
 
-1. **Clone the repository**
-
+1. Clone the repository:
 ```bash
 git clone <repository-url>
-cd <repository-name>
+cd voice-task-curator
 ```
 
-2. **Install dependencies**
-
+2. Install dependencies:
 ```bash
 npm install
-# or
-yarn install
-# or
-pnpm install
 ```
 
-3. **Set up environment variables**
+3. Set up environment variables:
 
 Create a `.env.local` file in the project root:
 
 ```env
-# Google Gemini API Configuration
-GOOGLE_GEMINI_API_KEY=your_api_key_here
+# Required
+GEMINI_API_KEY=your_gemini_api_key_here
+NEXTAUTH_SECRET=your_nextauth_secret_here
+NEXTAUTH_URL=http://localhost:3000
 
-# Optional: API endpoint override
-NEXT_PUBLIC_GEMINI_API_ENDPOINT=https://generativelanguage.googleapis.com
+# Optional: Google OAuth
+GOOGLE_CLIENT_ID=your_google_client_id
+GOOGLE_CLIENT_SECRET=your_google_client_secret
 
-# Optional: Development mode settings
-NEXT_PUBLIC_DEBUG_MODE=false
+# Optional: Supabase (for production database)
+SUPABASE_URL=your_supabase_url
+SUPABASE_ANON_KEY=your_supabase_anon_key
 ```
 
-See [docs/environment-variables.md](docs/environment-variables.md) for detailed configuration options.
+To generate `NEXTAUTH_SECRET`:
+```bash
+openssl rand -base64 32
+```
 
-4. **Run the development server**
-
+4. Run the development server:
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
 ```
 
-5. **Open your browser**
+5. Open [http://localhost:3000](http://localhost:3000) in your browser
 
-Navigate to [http://localhost:3000](http://localhost:3000)
+## Usage
 
-## 🔧 Local Development Workflow
+1. **Sign Up/Sign In**: Create an account using email/password or Google OAuth
+2. **Record Voice**: Click the microphone button to start recording your tasks
+3. **Edit Transcription**: Manually edit the transcription textarea if needed
+4. **Curate with AI**: Click "Curate with AI" to process your tasks with Gemini
+5. **Manage Tasks**: 
+   - Check/uncheck to mark complete
+   - Click edit icon (✎) to modify task details
+   - Click delete icon (🗑) to remove tasks
+6. **Export**: Download tasks as JSON or copy to clipboard
 
-### Development Commands
+## Project Structure
+
+```
+voice-task-curator/
+├── app/
+│   ├── api/
+│   │   ├── auth/[...nextauth]/  # NextAuth routes
+│   │   ├── curate/              # AI curation endpoint
+│   │   └── tasks/               # Task CRUD operations
+│   ├── dashboard/               # Protected dashboard page
+│   ├── layout.tsx               # Root layout with SessionProvider
+│   ├── page.tsx                 # Landing/login page
+│   └── globals.css              # Global styles
+├── components/
+│   ├── providers/
+│   │   └── SessionProvider.tsx  # NextAuth session wrapper
+│   ├── VoiceRecorder.tsx        # Voice recording component
+│   ├── TaskCard.tsx             # Individual task item
+│   ├── TaskList.tsx             # Task list display
+│   ├── ExportMenu.tsx           # Export functionality
+│   └── DashboardClient.tsx      # Client-side dashboard logic
+├── lib/
+│   ├── auth.ts                  # NextAuth configuration
+│   ├── db.ts                    # Database operations
+│   ├── gemini.ts                # Gemini AI client
+│   └── user-store.ts            # In-memory user storage
+├── types/
+│   └── next-auth.d.ts           # NextAuth type extensions
+├── middleware.ts                # Route protection
+└── .env.local                   # Environment variables
+```
+
+## API Routes
+
+### `POST /api/curate`
+Curate tasks from transcription using Gemini AI.
+
+**Request:**
+```json
+{
+  "transcription": "string"
+}
+```
+
+**Response:**
+```json
+{
+  "tasks": [...],
+  "usage": {
+    "count": 1,
+    "limit": 5,
+    "remaining": 4
+  }
+}
+```
+
+### `GET /api/tasks`
+Fetch all tasks for the authenticated user.
+
+### `POST /api/tasks`
+Create a new task.
+
+### `PATCH /api/tasks`
+Update an existing task.
+
+### `DELETE /api/tasks`
+Delete a task.
+
+## Browser Compatibility
+
+- **Chrome/Edge**: Full support ✅
+- **Safari**: Full support ✅
+- **Firefox**: Limited (no Web Speech API) ⚠️
+
+For best experience, use Chrome, Edge, or Safari.
+
+## Free Tier Limits
+
+- 5 AI curations per day per user
+- Unlimited manual task creation/editing
+- In-memory storage (persists during server runtime)
+
+## Production Deployment
+
+### Vercel
+
+1. Push your code to GitHub/GitLab
+2. Import project in Vercel
+3. Add environment variables in Vercel dashboard
+4. Deploy
+
+### Environment Variables (Production)
+
+Add these to your deployment platform:
+
+- `GEMINI_API_KEY`
+- `NEXTAUTH_SECRET`
+- `NEXTAUTH_URL` (your production URL)
+- `GOOGLE_CLIENT_ID` (optional)
+- `GOOGLE_CLIENT_SECRET` (optional)
+- `SUPABASE_URL` (optional, for persistent storage)
+- `SUPABASE_ANON_KEY` (optional, for persistent storage)
+
+### Database Setup (Optional)
+
+For production with Supabase:
+
+```sql
+-- Users table (handled by NextAuth)
+CREATE TABLE users (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email TEXT UNIQUE NOT NULL,
+  name TEXT,
+  password_hash TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Tasks table
+CREATE TABLE tasks (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  task_text TEXT NOT NULL,
+  priority TEXT CHECK (priority IN ('high', 'medium', 'low')),
+  category TEXT CHECK (category IN ('work', 'personal', 'urgent')),
+  due_date DATE,
+  due_time TIME,
+  completed BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Curation usage tracking
+CREATE TABLE curation_usage (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  date DATE NOT NULL,
+  count INT DEFAULT 0,
+  UNIQUE(user_id, date)
+);
+
+-- Enable Row Level Security
+ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE curation_usage ENABLE ROW LEVEL SECURITY;
+
+-- Policies
+CREATE POLICY "Users can view their own tasks" ON tasks
+  FOR SELECT USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can insert their own tasks" ON tasks
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can update their own tasks" ON tasks
+  FOR UPDATE USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can delete their own tasks" ON tasks
+  FOR DELETE USING (auth.uid() = user_id);
+```
+
+## Development Commands
 
 ```bash
-# Start development server
+# Run development server
 npm run dev
 
 # Build for production
@@ -110,131 +257,38 @@ npm run build
 # Start production server
 npm start
 
-# Run linting
+# Run linter
 npm run lint
-
-# Run type checking
-npm run type-check
-
-# Run tests
-npm test
-
-# Run tests in watch mode
-npm test:watch
 ```
 
-### Project Structure
+## Future Enhancements
 
-```
-├── app/                    # Next.js App Router pages and layouts
-│   ├── api/               # API routes (server-side endpoints)
-│   ├── components/        # React components
-│   └── page.tsx           # Home page
-├── docs/                   # Documentation
-│   ├── api-references.md
-│   ├── audio-codecs.md
-│   ├── environment-variables.md
-│   └── troubleshooting.md
-├── lib/                    # Utility functions and configurations
-│   ├── gemini/            # Gemini API integration
-│   ├── webrtc/            # WebRTC utilities
-│   └── audio/             # Audio processing utilities
-├── public/                 # Static assets
-├── types/                  # TypeScript type definitions
-├── .env.local             # Environment variables (not in git)
-├── next.config.js         # Next.js configuration
-├── package.json           # Dependencies and scripts
-├── tsconfig.json          # TypeScript configuration
-├── CONTRIBUTING.md        # Contribution guidelines
-└── README.md              # This file
-```
+- [ ] Todoist OAuth integration
+- [ ] Google Calendar OAuth integration
+- [ ] Voice commands ("mark as urgent", "delete last task")
+- [ ] PWA support for offline-first experience
+- [ ] Premium tier with Stripe
+- [ ] Task search and filtering
+- [ ] Task sharing and collaboration
+- [ ] Recurring tasks
+- [ ] Task notes and attachments
+- [ ] Mobile apps (React Native)
 
-### Hot Reloading
+## Privacy & Security
 
-The development server supports hot module replacement (HMR). Changes to React components, API routes, and styles will automatically reload in the browser.
+- No audio file storage (transcription text only)
+- HTTPS enforced in production
+- Environment variables for secrets
+- Row-level security on database
+- Rate limiting on API routes
+- Input sanitization
 
-### Browser Developer Tools
+## License
 
-For debugging WebRTC connections:
+MIT
 
-1. Open Chrome DevTools → `chrome://webrtc-internals/`
-2. Monitor peer connections, ICE candidates, and media streams
-3. Check audio levels and codec information
+## Acknowledgments
 
-## 🌐 Deployment Considerations
-
-### Environment Variables
-
-Ensure all required environment variables are configured in your deployment environment. Never commit sensitive keys to version control.
-
-### Platform-Specific Guides
-
-#### Vercel
-
-1. Connect your repository to Vercel
-2. Configure environment variables in the Vercel dashboard
-3. Deploy automatically on push to main branch
-
-```bash
-# Or deploy manually
-npm run build
-vercel deploy --prod
-```
-
-#### Other Platforms
-
-- **Netlify**: Configure build command `npm run build` and publish directory `.next`
-- **Docker**: See `Dockerfile` for containerization
-- **Self-hosted**: Build the app and run with `npm start` behind a reverse proxy (nginx/Apache)
-
-### HTTPS Requirements
-
-WebRTC requires HTTPS in production. Ensure your deployment platform provides SSL certificates. Most modern platforms (Vercel, Netlify, etc.) handle this automatically.
-
-### Performance Optimization
-
-- Enable Next.js Image Optimization for static assets
-- Configure CDN for faster content delivery
-- Use edge functions for API routes when possible
-- Implement connection pooling for API requests
-- Monitor WebRTC connection quality and implement fallback mechanisms
-
-### CORS Considerations
-
-If deploying frontend and backend separately, configure CORS headers appropriately for API routes.
-
-## 📊 Monitoring and Logging
-
-- Monitor WebRTC connection quality metrics
-- Log API errors and rate limiting issues
-- Track audio latency and quality degradation
-- Implement error boundaries for graceful failure handling
-
-## 🔒 Security
-
-- API keys should never be exposed to the client
-- Use environment variables for sensitive configuration
-- Implement rate limiting on API routes
-- Validate and sanitize all user inputs
-- Use Content Security Policy (CSP) headers
-
-## 📚 Additional Documentation
-
-- [API References](docs/api-references.md) - Links to Next.js, WebRTC, and Gemini API docs
-- [Environment Variables](docs/environment-variables.md) - Complete environment configuration guide
-- [Audio Codecs](docs/audio-codecs.md) - Supported codecs and audio format details
-- [Troubleshooting](docs/troubleshooting.md) - Common issues and solutions
-
-## 🤝 Contributing
-
-Please read [CONTRIBUTING.md](CONTRIBUTING.md) for details on our code of conduct, coding standards, and the process for submitting pull requests.
-
-## 📄 License
-
-[Add your license here]
-
-## 🙏 Acknowledgments
-
-- Google Gemini AI Team for the Multimodal Live API
+- Google Gemini AI Team for the Gemini 2.0 Flash API
 - Next.js team for the excellent framework
-- WebRTC community for real-time communication standards
+- Vercel for hosting and deployment
